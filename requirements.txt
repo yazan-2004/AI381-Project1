@@ -1,0 +1,10 @@
+
+fastapi
+uvicorn
+pandas
+scikit-learn
+joblib
+pytest
+httpx
+bandit
+mlflow==3.18.1
