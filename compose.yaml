@@ -1,6 +1,0 @@
-services:
-  api:
-    build: .
-    image: ai381-churn-api:local
-    ports:
-      - "127.0.0.1:8000:8000"

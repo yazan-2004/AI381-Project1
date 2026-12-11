@@ -1,62 +1,192 @@
 # Telco Customer Churn Prediction API
 
-AI381 Part 1 turns a trained churn model into a service a team can test, package, release, and operate. A JSON request to FastAPI returns `Yes` or `No` and a probability from 0 to 1. It is a demonstration based on the IBM Telco Customer Churn dataset.
+## 1. Project Description
 
-## Start the service
+A Machine Learning API that predicts whether a telecommunications customer is likely to leave the company (Churn).
 
-With Docker Desktop running, use this from the repository root:
+The project uses the IBM Telco Customer Churn dataset and provides a REST API built with FastAPI. A trained Machine Learning model performs predictions and returns the churn probability for each customer.
 
-```bash
-docker compose up --build
+## 2. Technologies
+
+- Python 3.12
+- FastAPI
+- Scikit-learn
+- Pandas
+- Joblib
+- Pytest
+- Bandit
+- Docker
+
+## 3. Project Structure
+
+```text
+AI381-Project1/
+├── app/
+│   ├── __init__.py
+│   └── main.py
+├── tests/
+│   └── test_main.py
+├── models/
+│   └── churn_model.joblib
+├── Telco-Customer-Churn.csv
+├── train_model.py
+├── Dockerfile
+├── requirements.txt
+└── README.md
 ```
 
-Open the interactive API at [localhost:8000/docs](http://localhost:8000/docs). In a second terminal:
+## 4. Dataset
+
+IBM Telco Customer Churn dataset.
+
+- Total records: 7,043
+- Total columns: 21
+- Target column: Churn
+- Customers who stayed: 5,174
+- Customers who churned: 1,869
+
+The `customerID` column is excluded from model training.
+
+Empty values in `TotalCharges` are converted to missing numeric values and handled by the preprocessing pipeline.
+
+## 5. Model Training
+
+The project uses Logistic Regression for binary classification.
+
+The training pipeline includes:
+
+- Numerical data preprocessing using median imputation and StandardScaler.
+- Categorical data preprocessing using most-frequent imputation and OneHotEncoder.
+- Train-test split (80% training, 20% testing).
+- Class balancing using `class_weight="balanced"`.
+
+To train the model:
 
 ```bash
-python scripts/smoke.py
+.venv/Scripts/python.exe train_model.py
 ```
 
-The smoke check waits for `GET /health` and submits [the sample input](examples/customer.json) to `POST /predict`. Use `docker compose down` to stop the local stack.
+The trained model and preprocessing pipeline are saved together:
 
-## How the system fits together
+```text
+models/churn_model.joblib
+```
+## 6. Model Evaluation
 
-See the [architecture diagram](ARCHITECTURE.md), the [deployment and rollback runbook](RUNBOOK.md), and the [cost estimates](COST.md).
+Initial evaluation results:
 
-| Component | What it does |
-|---|---|
-| `train_model.py` | Cleans the data, fits preprocessing and logistic regression in one pipeline, evaluates on a stratified 20% holdout, and logs the run in MLflow. |
-| `promotion_gate.py` | Evaluates a trained candidate before marking it as the release model in the registry. |
-| `app/main.py` | Loads the serialized scikit-learn pipeline and validates prediction requests with Pydantic. |
-| `.github/workflows/ci.yml` | Runs Ruff, pytest and Bandit on pull requests and `main`; on `main` it also builds, smoke-tests, and scans the image before publishing it to GHCR. |
-| `deploy/`, `gitops/application.yaml` | Define the Minikube workload and tell Argo CD where to find the Git-managed release. |
+| Metric | Score |
+|---|---:|
+| Accuracy | 73.81% |
+| Precision | 50.43% |
+| Recall | 78.34% |
+| F1 Score | 61.36% |
+| ROC AUC | 84.13% |
 
-## Development checks
+These results are based on the initial 80/20 train-test split.
 
-Use Python 3.12. The API dependencies pin scikit-learn to the version recorded in the checked-in model. Install [the CI requirements](requirements-ci.txt) for linting, tests and the source scan. Install [the full requirements](requirements.txt) for MLflow training.
+## 7. Installation
+
+Create a virtual environment:
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements-ci.txt
-python -m ruff check app tests scripts train_model.py promotion_gate.py
-python -m pytest -q
-python -m bandit -r app scripts train_model.py promotion_gate.py
 ```
 
-The dataset has 7,043 rows. The baseline excludes customer ID, imputes missing values, standardizes numeric inputs, and one-hot encodes categorical inputs. The saved pipeline bundles preprocessing with the classifier, so the API applies the same transformations when serving predictions. The baseline measured 0.6136 F1 and 0.8413 ROC AUC on the 20% holdout. These scores describe the dataset split, not expected accuracy on a new telecom population.
-
-## Train and promote a candidate
-
-Install the full dependencies with `python -m pip install -r requirements.txt`. Run these commands from the repository root:
+Install dependencies:
 
 ```bash
-python train_model.py
-python promotion_gate.py
-python promotion_gate.py --export-champion models/churn_model.joblib
+.venv/Scripts/python.exe -m pip install -r requirements.txt
 ```
 
-Training logs a candidate to the local MLflow store. The first champion has to meet the metric floors. Later candidates must improve F1 without reducing ROC AUC on the same dataset and fixed holdout. A rejection exits with an error and preserves the current champion. Exporting is deliberate. Review the updated artifact in Git before the release workflow packages it. If the local MLflow database predates this candidate format, run training again to create a compatible run.
+## 8. Run the API
 
-## Release and deploy
+Start the FastAPI application:
 
-After a successful run on `main`, GitHub Actions publishes `ghcr.io/yazan-2004/ai381-project1:<full-commit-sha>`. Use the commit tag shown in the Actions summary. The `main` image tag exists for the first bootstrap. To make a release reproducible, commit the published SHA in [the registry overlay](deploy/registry/kustomization.yaml). Argo CD syncs that Git change and Kubernetes rolls out the new image. The PR workflow also rehearses Argo CD sync and pod replacement on a disposable Minikube cluster using the local image overlay. See the runbook for registry access, local verification and rollback.
+```bash
+.venv/Scripts/python.exe -m uvicorn app.main:app --reload
+```
+
+API documentation:
+
+http://127.0.0.1:8000/docs
+
+## 9. API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | / | API welcome message |
+| GET | /health | API and model health check |
+| POST | /predict | Predict customer churn |
+
+### Prediction Response Example
+
+```json
+{
+  "churn_prediction": "Yes",
+  "churn_probability": 0.857
+}
+```
+
+The prediction is either `Yes` or `No`, and the probability represents the model's estimated probability of churn.
+
+## 10. Run Tests
+
+Run the automated tests:
+
+```bash
+.venv/Scripts/python.exe -m pytest -v
+```
+
+Current result: **18 tests passed.**
+
+The tests cover API endpoints, input validation, model loading, prediction output, and probability range.
+
+## 11. Security Scan
+
+Run Bandit:
+
+```bash
+.venv/Scripts/python.exe -m bandit -r app
+```
+
+Latest result: **No issues identified.**
+
+## 12. Docker
+
+Build the Docker image:
+
+```bash
+docker build -t ai381-churn-api:latest .
+```
+
+Run the container:
+
+```bash
+docker run -d --name ai381-churn-container -p 8001:8000 ai381-churn-api:latest
+```
+
+Open the Docker API documentation:
+
+http://localhost:8001/docs
+
+The Docker image includes the FastAPI application and the trained model.
+
+## 13. Current Status
+
+- FastAPI backend implemented.
+- Machine Learning model trained and evaluated.
+- Preprocessing pipeline integrated with the model.
+- Model integrated with the prediction endpoint.
+- 18 automated tests passing.
+- Bandit security scan completed successfully.
+- Docker image built and tested.
+- Prediction endpoint verified inside Docker.
+
+## 14. Future Improvements
+
+- Compare additional Machine Learning algorithms.
+- Improve model performance.
+- Integrate MLflow experiment tracking and model promotion.
+- Add CI/CD automation.
+- Deploy the service to Minikube using Kubernetes manifests.
