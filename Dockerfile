@@ -13,6 +13,9 @@ WORKDIR /app
 COPY --from=dependencies /opt/venv /opt/venv
 COPY app/ ./app/
 COPY models/churn_model.joblib ./models/churn_model.joblib
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 USER 10001:10001
 EXPOSE 8000
 
