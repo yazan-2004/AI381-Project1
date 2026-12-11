@@ -1,0 +1,149 @@
+name: CI and image release
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint, tests, and source scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            requirements-ci.txt
+            requirements-runtime.txt
+      - name: Install check dependencies
+        run: python -m pip install -r requirements-ci.txt
+      - name: Lint
+        run: python -m ruff check app tests scripts train_model.py promotion_gate.py
+      - name: Test API
+        run: python -m pytest -q
+      - name: Scan Python source
+        run: python -m bandit -r app scripts train_model.py promotion_gate.py
+
+  publish:
+    name: Build, scan, and publish image
+    if: github.ref == 'refs/heads/main'
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    concurrency:
+      group: churn-api-publication
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Set image name
+        id: image
+        shell: bash
+        run: printf 'ref=ghcr.io/%s:%s\n' "${GITHUB_REPOSITORY,,}" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - name: Build image
+        env:
+          IMAGE: ${{ steps.image.outputs.ref }}
+        run: docker build --pull --tag "$IMAGE" .
+      - name: Smoke-test the image
+        env:
+          IMAGE: ${{ steps.image.outputs.ref }}
+        run: |
+          container=$(docker run --detach --publish 127.0.0.1::8000 "$IMAGE")
+          trap 'docker rm --force "$container" >/dev/null' EXIT
+          endpoint=$(docker port "$container" 8000/tcp)
+          python3 scripts/smoke.py "http://$endpoint" || { docker logs "$container"; exit 1; }
+      - name: Scan image for fixable high and critical vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.image.outputs.ref }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Publish the scanned image to GHCR
+        env:
+          IMAGE: ${{ steps.image.outputs.ref }}
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io >/dev/null' EXIT
+          docker push "$IMAGE"
+          # This convenience tag is only for the first GitOps bootstrap.
+          docker tag "$IMAGE" "${IMAGE%:*}:main"
+          docker push "${IMAGE%:*}:main"
+          printf 'Published `%s`\n' "$IMAGE" >> "$GITHUB_STEP_SUMMARY"
+
+  deployment:
+    name: Minikube and Argo CD rehearsal
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Start a disposable cluster and load the image
+        shell: bash
+        run: |
+          asset=https://github.com/kubernetes/minikube/releases/download/v1.39.0/minikube-linux-amd64
+          curl --fail --silent --show-error --location --retry 3 "$asset" -o "$RUNNER_TEMP/minikube"
+          checksum=$(curl --fail --silent --show-error --location --retry 3 "$asset.sha256")
+          printf '%s  %s\n' "$checksum" "$RUNNER_TEMP/minikube" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/minikube"
+          "$RUNNER_TEMP/minikube" start --driver=docker --cpus=2 --memory=4096
+          docker build --pull -t ai381-churn-api:local .
+          "$RUNNER_TEMP/minikube" image load ai381-churn-api:local
+      - name: Sync this pull request with Argo CD
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          kubectl create namespace argocd
+          kubectl -n argocd apply --server-side -f \
+            https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.6/manifests/install.yaml
+          kubectl -n argocd rollout status deployment/argocd-repo-server --timeout=300s
+          sed -e "s/targetRevision: main/targetRevision: $HEAD_SHA/" \
+              -e 's@path: deploy/registry@path: deploy/local@' gitops/application.yaml |
+            kubectl apply -f -
+          kubectl -n argocd wait --for=jsonpath='{.status.sync.status}'=Synced application/churn-api --timeout=300s
+          kubectl -n argocd wait --for=jsonpath='{.status.health.status}'=Healthy application/churn-api --timeout=180s
+          kubectl -n argocd get application churn-api
+          kubectl -n churn rollout status deployment/churn-api --timeout=180s
+      - name: Check both endpoints before and after pod replacement
+        shell: bash
+        run: |
+          smoke() (
+            kubectl -n churn port-forward svc/churn-api 8000:80 &
+            tunnel=$!
+            trap 'kill "$tunnel" 2>/dev/null || true' EXIT
+            python3 scripts/smoke.py
+          )
+          smoke
+          previous_pod=$(kubectl -n churn get pods -l app.kubernetes.io/name=churn-api -o jsonpath='{.items[0].metadata.name}')
+          kubectl -n churn delete pod "$previous_pod" --wait=true --timeout=90s
+          kubectl -n churn rollout status deployment/churn-api --timeout=180s
+          kubectl -n churn get pods
+          smoke
+      - name: Collect Kubernetes status on failure
+        if: failure()
+        run: |
+          kubectl -n argocd get application churn-api -o yaml || true
+          kubectl -n churn get pods,svc || true
+          kubectl -n churn get events --sort-by=.metadata.creationTimestamp || true
+          kubectl -n churn logs deployment/churn-api --tail=100 || true

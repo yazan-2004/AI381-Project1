@@ -1,10 +1,2 @@
-
-fastapi
-uvicorn
-pandas
-scikit-learn
-joblib
-pytest
-httpx
-bandit
+-r requirements-ci.txt
 mlflow==3.18.1
