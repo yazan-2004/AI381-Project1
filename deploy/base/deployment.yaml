@@ -7,7 +7,7 @@ metadata:
 spec:
   replicas: 1
   revisionHistoryLimit: 3
-  progressDeadlineSeconds: 180
+  progressDeadlineSeconds: 240
   strategy:
     rollingUpdate:
       maxUnavailable: 0
@@ -31,6 +31,13 @@ spec:
         - name: api
           image: churn-api
           imagePullPolicy: Always
+          env:
+            - name: OPENBLAS_NUM_THREADS
+              value: "1"
+            - name: OMP_NUM_THREADS
+              value: "1"
+            - name: MKL_NUM_THREADS
+              value: "1"
           ports:
             - name: http
               containerPort: 8000
@@ -54,7 +61,7 @@ spec:
               path: /health
               port: http
             periodSeconds: 2
-            failureThreshold: 30
+            failureThreshold: 60
           readinessProbe:
             httpGet:
               path: /health
