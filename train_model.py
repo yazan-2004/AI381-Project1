@@ -1,27 +1,26 @@
 
-from hashlib import sha256
-from pathlib import Path
-from tempfile import TemporaryDirectory
-
+import pandas as pd
 import joblib
 import mlflow
 import mlflow.sklearn
-import pandas as pd
+
+from pathlib import Path
+from sklearn.model_selection import train_test_split
 from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
 from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
-    classification_report,
-    confusion_matrix,
-    f1_score,
     precision_score,
     recall_score,
+    f1_score,
     roc_auc_score,
+    classification_report,
+    confusion_matrix,
 )
-from sklearn.model_selection import train_test_split
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
 
 # MLflow configuration
 mlflow.set_tracking_uri("sqlite:///mlflow.db")
@@ -30,7 +29,7 @@ mlflow.set_experiment("Telco-Customer-Churn")
 
 # 1. Load dataset
 DATA_PATH = Path("Telco-Customer-Churn.csv")
-DATASET_HASH = sha256(DATA_PATH.read_bytes()).hexdigest()
+MODEL_PATH = Path("models/churn_model.joblib")
 
 df = pd.read_csv(DATA_PATH)
 
@@ -92,7 +91,6 @@ X_train, X_test, y_train, y_test = train_test_split(
 
 # 10. Train and track with MLflow
 with mlflow.start_run(run_name="Logistic-Regression"):
-    mlflow.set_tag("dataset_sha256", DATASET_HASH)
 
     mlflow.log_params({
         "model_type": "LogisticRegression",
@@ -142,16 +140,16 @@ with mlflow.start_run(run_name="Logistic-Regression"):
         "roc_auc": roc_auc,
     })
 
-    # Save the candidate with this run. The serving artifact changes only after promotion.
-    with TemporaryDirectory() as staging:
-        candidate_path = Path(staging) / "churn_model.joblib"
-        joblib.dump(model, candidate_path)
-        mlflow.log_artifact(str(candidate_path), artifact_path="candidate")
+    # 13. Save complete pipeline
+    MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump(model, MODEL_PATH)
 
-    model_info = mlflow.sklearn.log_model(
+    # 14. Log model to MLflow
+    mlflow.sklearn.log_model(
         sk_model=model,
         name="churn_model",
         skops_trusted_types=["numpy.dtype"],
     )
-    mlflow.set_tag("candidate_model_uri", model_info.model_uri)
-    print(f"MLflow candidate run: {mlflow.active_run().info.run_id}")
+
+    print(f"\nModel saved successfully: {MODEL_PATH}")
+    print(f"MLflow Run ID: {mlflow.active_run().info.run_id}")

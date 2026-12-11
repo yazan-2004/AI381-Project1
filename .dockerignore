@@ -1,7 +1,0 @@
-**
-!Dockerfile
-!requirements-runtime.txt
-!app/
-!app/*.py
-!models/
-!models/churn_model.joblib
