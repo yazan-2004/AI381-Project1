@@ -5,3 +5,6 @@
 !app/*.py
 !models/
 !models/churn_model.joblib
+!agent/
+!agent/*.py
+!agent/knowledge.json
