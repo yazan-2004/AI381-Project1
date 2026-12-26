@@ -12,4 +12,4 @@ configMapGenerator:
 images:
   - name: assistant
     newName: ghcr.io/yazan-2004/ai381-project1
-    newTag: main
+    newTag: "6c2f41e0afc6db31189b02b38b8e1fe03c4dae79"
