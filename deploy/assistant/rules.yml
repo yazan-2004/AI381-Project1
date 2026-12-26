@@ -1,0 +1,15 @@
+groups:
+  - name: assistant-availability
+    rules:
+      - alert: AssistantAvailabilityLow
+        expr: |
+          (sum(rate(agent_requests_total{outcome="error"}[5m])) /
+           sum(rate(agent_requests_total[5m])) > 0.01)
+          or (up{job="assistant"} == 0)
+          or absent(up{job="assistant"})
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Assistant below 99% availability or unreachable"
+          description: "Check /traces/{trace_id} and the churn and Ollama endpoints."

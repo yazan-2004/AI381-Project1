@@ -12,6 +12,7 @@ ENV PATH="/opt/venv/bin:$PATH" \
 WORKDIR /app
 COPY --from=dependencies /opt/venv /opt/venv
 COPY app/ ./app/
+COPY agent/ ./agent/
 COPY models/churn_model.joblib ./models/churn_model.joblib
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \

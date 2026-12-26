@@ -1,0 +1,61 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ollama
+spec:
+  selector: {app: ollama}
+  ports:
+    - {port: 11434, targetPort: 11434}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ollama-models
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 6Gi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ollama
+spec:
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: ollama}
+  template:
+    metadata:
+      labels: {app: ollama}
+    spec:
+      automountServiceAccountToken: false
+      volumes:
+        - name: weights
+          persistentVolumeClaim: {claimName: ollama-models}
+      containers:
+        - name: ollama
+          image: ollama/ollama:0.40.21
+          env:
+            - {name: OLLAMA_HOST, value: "0.0.0.0:11434"}
+            - {name: OLLAMA_NUM_PARALLEL, value: "1"}
+            - {name: OLLAMA_MAX_LOADED_MODELS, value: "1"}
+            - {name: LLM_MODEL, value: "qwen2.5:3b"}
+          volumeMounts:
+            - {name: weights, mountPath: /root/.ollama}
+          resources:
+            requests: {cpu: 500m, memory: 2Gi}
+            limits: {cpu: "4", memory: 3600Mi}
+          lifecycle:
+            postStart:
+              exec:
+                command:
+                  - /bin/sh
+                  - -ec
+                  - |
+                    until ollama list >/dev/null 2>&1; do sleep 2; done
+                    ollama show "$LLM_MODEL" >/dev/null || ollama pull "$LLM_MODEL"
+          readinessProbe:
+            exec:
+              command: ["/bin/sh", "-ec", 'ollama show "$LLM_MODEL" >/dev/null']
+            periodSeconds: 15
+            timeoutSeconds: 10

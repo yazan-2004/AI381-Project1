@@ -1,0 +1,42 @@
+[
+  {
+    "id": "dsl",
+    "en": "DSL costs 15 JOD per month at up to 24 Mbps.",
+    "ar": "سعر باقة DSL هو 15 ديناراً شهرياً وسرعتها تصل إلى 24 ميغابت في الثانية."
+  },
+  {
+    "id": "fiber-100",
+    "en": "Fiber 100 costs 25 JOD per month at up to 100 Mbps.",
+    "ar": "سعر باقة الألياف 100 هو 25 ديناراً شهرياً وسرعتها تصل إلى 100 ميغابت في الثانية."
+  },
+  {
+    "id": "fiber-500",
+    "en": "Fiber 500 costs 39 JOD per month at up to 500 Mbps.",
+    "ar": "سعر باقة الألياف 500 هو 39 ديناراً شهرياً وسرعتها تصل إلى 500 ميغابت في الثانية."
+  },
+  {
+    "id": "discount",
+    "en": "The contract discount is 10% for one year and 15% for two years.",
+    "ar": "خصم العقد لمدة سنة هو 10% ولمدة سنتين هو 15%."
+  },
+  {
+    "id": "support",
+    "en": "Support is open every day from 08:00 to 22:00.",
+    "ar": "ساعات عمل الدعم الفني يومياً من 08:00 إلى 22:00."
+  },
+  {
+    "id": "outage",
+    "en": "A fiber outage longer than 4 hours earns one free day of service.",
+    "ar": "تعويض انقطاع الألياف لأكثر من 4 ساعات هو يوم خدمة مجاني."
+  },
+  {
+    "id": "cancel",
+    "en": "Monthly customers can cancel with 30 days of notice and no fee.",
+    "ar": "إلغاء الاشتراك الشهري يتطلب إشعاراً قبل 30 يوماً دون رسوم."
+  },
+  {
+    "id": "retention",
+    "en": "When churn risk exceeds 60%, offer a 20% retention discount for 3 months. Below 30%, offer no discount.",
+    "ar": "إذا تجاوز احتمال مغادرة العميل 60% يكون عرض الاحتفاظ خصماً بنسبة 20% لمدة 3 أشهر. تحت 30% لا يوجد خصم."
+  }
+]

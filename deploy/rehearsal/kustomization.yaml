@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../assistant
+images:
+  - name: ghcr.io/yazan-2004/ai381-project1
+    newName: ai381-churn-api
+    newTag: local
+patches:
+  - target:
+      kind: Deployment
+      name: assistant
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Never

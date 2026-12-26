@@ -1,5 +1,36 @@
 # Architecture
 
+## Part 2 · One assistant request and one release
+
+```mermaid
+flowchart TD
+    Client["English or Arabic POST /ask"] --> Guard["Schema, length, PII and injection checks"]
+    Guard -->|blocked| Refuse["Refusal or HTTP 422"]
+    Guard -->|allowed| Agent["FastAPI assistant"]
+    Agent --> Docs["Retrieve relevant telecom facts"]
+    Docs -->|customer included| Tool["Part 1 POST /predict"]
+    Tool --> ML["Trained churn pipeline"]
+    ML -->|probability| Context["Question and policy context"]
+    Docs -->|general question| Context
+    Context --> LLM["Ollama in Minikube"]
+    LLM --> Answer["Answer, evidence IDs and trace ID"]
+    Agent --> Trace["Trace spans for retrieval, tool and LLM"]
+    Agent --> Metrics["Prometheus scrape every 5 seconds"]
+    Metrics --> Dash["Grafana dashboard"]
+    Metrics --> Alert["99% availability alert"]
+    PR["Pull request"] --> CI["Tests, scans and real bilingual evaluation"]
+    CI -->|passing main run| Publish["GHCR image"]
+    Git["Git deployment manifests"] --> Argo["Argo CD"]
+    Argo --> Cluster["Minikube workloads"]
+    Publish --> Cluster
+```
+
+The customer record goes to the Part 1 API. Only the probability is added to the LLM context. The caller gets the tool result as structured data. Timing spans record operation names and counts without storing the submitted question or customer fields. The agent keeps the latest 100 traces in memory and emits JSON to its logs.
+
+The two Argo CD Applications share the `churn` namespace. The API and assistant use the same image with separate entry points. An image push alone does not change the Kubernetes pod template. Pin a published SHA in both image overlays for a repeatable release.
+
+## Part 1 · Training and delivery
+
 The team trains a model offline, releases a container through GitHub Actions, and lets Argo CD reconcile the running deployment from Git.
 
 ```mermaid
