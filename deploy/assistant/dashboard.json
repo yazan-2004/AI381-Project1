@@ -13,6 +13,7 @@
       "id": 1,
       "type": "timeseries",
       "title": "Traffic · completed requests/s",
+      "description": "Average completed turns per second over one minute, including refusals and dependency errors. Generate several requests before reading the rate.",
       "datasource": {
         "type": "prometheus",
         "uid": "assistant-prom"
@@ -52,6 +53,7 @@
       "id": 2,
       "type": "timeseries",
       "title": "Latency · p95 over 5 minutes",
+      "description": "Estimated 95th percentile in seconds from the five-minute duration histogram. Inspect the retrieval, tool and llm.chat spans of a slow trace to identify the delay.",
       "datasource": {
         "type": "prometheus",
         "uid": "assistant-prom"
@@ -91,6 +93,7 @@
       "id": 3,
       "type": "timeseries",
       "title": "Errors · 1% budget",
+      "description": "Failed turns divided by completed turns over five minutes. Above 1%, check the last failed span in /traces/{trace_id}. A tool.predict_churn failure points to the prediction service. A failed llm.chat points to Ollama.",
       "datasource": {
         "type": "prometheus",
         "uid": "assistant-prom"
@@ -131,6 +134,7 @@
       "id": 4,
       "type": "timeseries",
       "title": "Saturation · concurrent turns",
+      "description": "Highest observed number of simultaneous requests in the last minute. Prometheus can miss short spikes between five-second scrapes. Compare with latency before inferring overload.",
       "datasource": {
         "type": "prometheus",
         "uid": "assistant-prom"
@@ -170,6 +174,7 @@
       "id": 5,
       "type": "timeseries",
       "title": "Tokens per second",
+      "description": "One-minute rates of input and output tokens reported by Ollama. A refusal at the input guardrail never calls the language model.",
       "datasource": {
         "type": "prometheus",
         "uid": "assistant-prom"
@@ -209,6 +214,7 @@
       "id": 6,
       "type": "timeseries",
       "title": "Input drift · short-tenure share shift",
+      "description": "Absolute difference between the short-tenure share in the latest 100 scored customers and the training share of 2,186 out of 7,043. Short tenure means at most 12 months. Check sample size before interpreting a spike.",
       "datasource": {
         "type": "prometheus",
         "uid": "assistant-prom"
@@ -249,6 +255,7 @@
       "id": 7,
       "type": "timeseries",
       "title": "Availability · 99% target",
+      "description": "One minus the error fraction over five minutes. An empty window has no measured availability. A successful HTTP response can still contain an incorrect answer, so review evaluation results as well.",
       "datasource": {
         "type": "prometheus",
         "uid": "assistant-prom"
@@ -289,6 +296,7 @@
       "id": 8,
       "type": "timeseries",
       "title": "Alert · 1 means firing",
+      "description": "AssistantAvailabilityLow fires after 30 seconds of a missing or failed scrape target or more than 1% errors in the five-minute window. A recovered request can precede alert clearance.",
       "datasource": {
         "type": "prometheus",
         "uid": "assistant-prom"
