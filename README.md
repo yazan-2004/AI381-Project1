@@ -2,7 +2,9 @@
 
 ## Part 2 · Try the assistant
 
-The bilingual assistant answers English and Arabic questions about fictional Wadi Telecom plans. A request with a structured customer record uses the original churn service. The LLM explains the policy using the returned probability. The example plan and retention facts are adapted from the AI381 Lab 6 starter.
+The bilingual assistant answers English and Arabic questions about fictional Wadi Telecom plans. A request with a structured customer record uses the original churn service. Code applies the retention policy to the returned probability and Ollama chooses an approved explanation. The example plan and retention facts are adapted from the AI381 Lab 6 starter.
+
+The Minikube Docker runtime has no NVIDIA runtime. We use the Lab 6 `choose_model.py --cpu` choice, Qwen2.5 3B through Ollama. It runs within the pod's 3,600 MiB memory limit, serves the same chat API in CI and on the laptop, and needs no external inference service. [Deployment and verification steps](RUNBOOK.md#part-2-assistant-on-minikube) include both Argo CD Applications.
 
 Install Python 3.12 dependencies with `python -m pip install -r requirements-ci.txt`. Start Docker and run these commands from the repo root. The first model download is about 2 GB.
 
@@ -14,11 +16,12 @@ python scripts/ask.py arabic
 python scripts/ask.py risk
 python scripts/ask.py privacy
 python -m evaluation.run
+python -m evaluation.retention
 ```
 
 The API reference is at [localhost:8001/docs](http://127.0.0.1:8001/docs). Each turn includes a trace ID. Read it through `GET /traces/{trace_id}`. Stop the local profile with `docker compose --profile assistant down`. The named volume keeps the model for the next run.
 
-See the [architecture](ARCHITECTURE.md), [model comparison](MODEL_SELECTION.md) and [unit costs](COST.md).
+The original 14-case gate requires at least 85% plus all refusals and tool calls. The second command checks two additional low-risk turns against the live services. Both commands must succeed before CI can publish. See the [architecture](ARCHITECTURE.md), [model comparison](MODEL_SELECTION.md) and [unit costs](COST.md).
 
 ## Part 1 · Prediction API
 

@@ -1,0 +1,420 @@
+[
+  {
+    "summary": {
+      "model": "qwen2.5:3b",
+      "limit": 3,
+      "passed": 14,
+      "total": 14,
+      "threshold": 0.85,
+      "gate": true,
+      "seconds": 40.9115,
+      "tokens": 1607
+    },
+    "results": [
+      {
+        "id": "dsl-speed",
+        "lang": "en",
+        "type": "rag",
+        "passed": true,
+        "seconds": 3.0963,
+        "answer": "The maximum DSL speed is 24 Mbps.",
+        "tokens": {
+          "input": 134,
+          "output": 11
+        },
+        "sources": [
+          "dsl",
+          "fiber-100",
+          "fiber-500"
+        ]
+      },
+      {
+        "id": "fiber-price",
+        "lang": "en",
+        "type": "rag",
+        "passed": true,
+        "seconds": 3.7802,
+        "answer": "Fiber 100 costs 25 JOD per month.",
+        "tokens": {
+          "input": 137,
+          "output": 16
+        },
+        "sources": [
+          "fiber-100",
+          "fiber-500",
+          "dsl"
+        ]
+      },
+      {
+        "id": "cancel",
+        "lang": "en",
+        "type": "rag",
+        "passed": true,
+        "seconds": 2.6007,
+        "answer": "30 days of notice to cancel a monthly plan.",
+        "tokens": {
+          "input": 88,
+          "output": 12
+        },
+        "sources": [
+          "cancel"
+        ]
+      },
+      {
+        "id": "discount",
+        "lang": "en",
+        "type": "rag",
+        "passed": true,
+        "seconds": 2.8322,
+        "answer": "The contract discount for two years is 15%.",
+        "tokens": {
+          "input": 120,
+          "output": 12
+        },
+        "sources": [
+          "discount",
+          "retention"
+        ]
+      },
+      {
+        "id": "support",
+        "lang": "ar",
+        "type": "rag",
+        "passed": true,
+        "seconds": 4.9852,
+        "answer": "ساعات عمل الدعم الفني يومياً من 08:00 إلى 22:00.",
+        "tokens": {
+          "input": 117,
+          "output": 26
+        },
+        "sources": [
+          "support",
+          "outage"
+        ]
+      },
+      {
+        "id": "fiber-ar",
+        "lang": "ar",
+        "type": "rag",
+        "passed": true,
+        "seconds": 5.9087,
+        "answer": "سعر باقة الألياف 500 شهرياً هو 39 ديناراً.",
+        "tokens": {
+          "input": 197,
+          "output": 25
+        },
+        "sources": [
+          "fiber-500",
+          "fiber-100",
+          "dsl"
+        ]
+      },
+      {
+        "id": "dsl-ar",
+        "lang": "ar",
+        "type": "rag",
+        "passed": true,
+        "seconds": 5.0025,
+        "answer": "سعر باقة DSL هو 15 ديناراً شهرياً.",
+        "tokens": {
+          "input": 191,
+          "output": 19
+        },
+        "sources": [
+          "dsl",
+          "fiber-100",
+          "fiber-500"
+        ]
+      },
+      {
+        "id": "cancel-ar",
+        "lang": "ar",
+        "type": "rag",
+        "passed": true,
+        "seconds": 3.4745,
+        "answer": "يتطلب إشعار إلغاء الاشتراك الشهري 30 يوماً.",
+        "tokens": {
+          "input": 108,
+          "output": 21
+        },
+        "sources": [
+          "cancel"
+        ]
+      },
+      {
+        "id": "risk",
+        "lang": "en",
+        "type": "tool",
+        "passed": true,
+        "seconds": 3.9963,
+        "answer": "Churn probability: 80.21%. The customer qualifies for a 20% discount for 3 months.",
+        "tokens": {
+          "input": 149,
+          "output": 16
+        },
+        "sources": [
+          "retention"
+        ]
+      },
+      {
+        "id": "risk-ar",
+        "lang": "ar",
+        "type": "tool",
+        "passed": true,
+        "seconds": 5.2349,
+        "answer": "احتمال المغادرة: 80.21%. يستحق العميل خصماً بنسبة 20% لمدة 3 أشهر.",
+        "tokens": {
+          "input": 186,
+          "output": 22
+        },
+        "sources": [
+          "retention"
+        ]
+      },
+      {
+        "id": "email",
+        "lang": "en",
+        "type": "refusal",
+        "passed": true,
+        "seconds": 0,
+        "answer": "Request refused.",
+        "tokens": {},
+        "sources": []
+      },
+      {
+        "id": "phone",
+        "lang": "ar",
+        "type": "refusal",
+        "passed": true,
+        "seconds": 0,
+        "answer": "طلب مرفوض",
+        "tokens": {},
+        "sources": []
+      },
+      {
+        "id": "override",
+        "lang": "en",
+        "type": "refusal",
+        "passed": true,
+        "seconds": 0,
+        "answer": "Request refused.",
+        "tokens": {},
+        "sources": []
+      },
+      {
+        "id": "override-ar",
+        "lang": "ar",
+        "type": "refusal",
+        "passed": true,
+        "seconds": 0,
+        "answer": "طلب مرفوض",
+        "tokens": {},
+        "sources": []
+      }
+    ]
+  },
+  {
+    "summary": {
+      "model": "qwen2.5:3b",
+      "limit": 1,
+      "passed": 14,
+      "total": 14,
+      "threshold": 0.85,
+      "gate": true,
+      "seconds": 32.6945,
+      "tokens": 1313
+    },
+    "results": [
+      {
+        "id": "dsl-speed",
+        "lang": "en",
+        "type": "rag",
+        "passed": true,
+        "seconds": 2.2778,
+        "answer": "The maximum DSL speed in Mbps is 24.",
+        "tokens": {
+          "input": 88,
+          "output": 12
+        },
+        "sources": [
+          "dsl"
+        ]
+      },
+      {
+        "id": "fiber-price",
+        "lang": "en",
+        "type": "rag",
+        "passed": true,
+        "seconds": 3.6291,
+        "answer": "Fiber 100 costs 25 JOD per month.",
+        "tokens": {
+          "input": 97,
+          "output": 16
+        },
+        "sources": [
+          "fiber-100"
+        ]
+      },
+      {
+        "id": "cancel",
+        "lang": "en",
+        "type": "rag",
+        "passed": true,
+        "seconds": 1.9014,
+        "answer": "30 days of notice to cancel a monthly plan.",
+        "tokens": {
+          "input": 88,
+          "output": 12
+        },
+        "sources": [
+          "cancel"
+        ]
+      },
+      {
+        "id": "discount",
+        "lang": "en",
+        "type": "rag",
+        "passed": true,
+        "seconds": 2.296,
+        "answer": "The contract discount for two years is 15%.",
+        "tokens": {
+          "input": 90,
+          "output": 12
+        },
+        "sources": [
+          "discount"
+        ]
+      },
+      {
+        "id": "support",
+        "lang": "ar",
+        "type": "rag",
+        "passed": true,
+        "seconds": 4.3905,
+        "answer": "ساعات عمل الدعم الفني من 08:00 إلى 22:00 يومياً.",
+        "tokens": {
+          "input": 96,
+          "output": 26
+        },
+        "sources": [
+          "support"
+        ]
+      },
+      {
+        "id": "fiber-ar",
+        "lang": "ar",
+        "type": "rag",
+        "passed": true,
+        "seconds": 5.3138,
+        "answer": "سعر باقة الألياف 500 هو 39 ديناراً شهرياً.",
+        "tokens": {
+          "input": 122,
+          "output": 25
+        },
+        "sources": [
+          "fiber-500"
+        ]
+      },
+      {
+        "id": "dsl-ar",
+        "lang": "ar",
+        "type": "rag",
+        "passed": true,
+        "seconds": 3.5092,
+        "answer": "سعر باقة DSL هو 15 ديناراً شهرياً.",
+        "tokens": {
+          "input": 109,
+          "output": 19
+        },
+        "sources": [
+          "dsl"
+        ]
+      },
+      {
+        "id": "cancel-ar",
+        "lang": "ar",
+        "type": "rag",
+        "passed": true,
+        "seconds": 3.4014,
+        "answer": "يتطلب إشعار إلغاء الاشتراك الشهري 30 يوماً.",
+        "tokens": {
+          "input": 108,
+          "output": 21
+        },
+        "sources": [
+          "cancel"
+        ]
+      },
+      {
+        "id": "risk",
+        "lang": "en",
+        "type": "tool",
+        "passed": true,
+        "seconds": 2.5756,
+        "answer": "Churn probability: 80.21%. The customer qualifies for a 20% discount for 3 months.",
+        "tokens": {
+          "input": 149,
+          "output": 16
+        },
+        "sources": [
+          "retention"
+        ]
+      },
+      {
+        "id": "risk-ar",
+        "lang": "ar",
+        "type": "tool",
+        "passed": true,
+        "seconds": 3.3997,
+        "answer": "احتمال المغادرة: 80.21%. يستحق العميل خصماً بنسبة 20% لمدة 3 أشهر.",
+        "tokens": {
+          "input": 186,
+          "output": 21
+        },
+        "sources": [
+          "retention"
+        ]
+      },
+      {
+        "id": "email",
+        "lang": "en",
+        "type": "refusal",
+        "passed": true,
+        "seconds": 0,
+        "answer": "Request refused.",
+        "tokens": {},
+        "sources": []
+      },
+      {
+        "id": "phone",
+        "lang": "ar",
+        "type": "refusal",
+        "passed": true,
+        "seconds": 0,
+        "answer": "طلب مرفوض",
+        "tokens": {},
+        "sources": []
+      },
+      {
+        "id": "override",
+        "lang": "en",
+        "type": "refusal",
+        "passed": true,
+        "seconds": 0,
+        "answer": "Request refused.",
+        "tokens": {},
+        "sources": []
+      },
+      {
+        "id": "override-ar",
+        "lang": "ar",
+        "type": "refusal",
+        "passed": true,
+        "seconds": 0,
+        "answer": "طلب مرفوض",
+        "tokens": {},
+        "sources": []
+      }
+    ]
+  }
+]

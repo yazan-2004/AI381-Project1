@@ -68,6 +68,7 @@ jobs:
           trap 'kill "$api" || true' EXIT
           python scripts/smoke.py
           python -m evaluation.run
+          python -m evaluation.retention
 
   publish:
     name: Build, scan, and publish image
