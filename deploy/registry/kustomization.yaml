@@ -5,5 +5,4 @@ resources:
 images:
   - name: churn-api
     newName: ghcr.io/yazan-2004/ai381-project1
-    # Replace main with a published full commit SHA for an auditable release.
-    newTag: main
+    newTag: "6c2f41e0afc6db31189b02b38b8e1fe03c4dae79"

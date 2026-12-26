@@ -2,6 +2,18 @@
 
 The measured units are tokens and elapsed seconds. Ollama runs locally, so the metered API fee per answer is zero. We estimate the electricity component separately. [Raw measurements](evaluation/measurements.json) · [GitHub Actions comparison](https://github.com/yazan-2004/AI381-Project1/actions/runs/51952401755/job/160627001258)
 
+## Repeat measurement on the corrected release
+
+The [hosted comparison at 21d73e1](https://github.com/yazan-2004/AI381-Project1/actions/runs/51975244607/job/160699020044) measured all three configurations on one CPU runner with the approved retention wording. Each run used a separate warm-up. All three passed the same 14 cases, including five generated Arabic answers. Cost per answer excludes the four input refusals. The two additional low-risk checks are separate from the benchmark.
+
+| Model and passage limit | Input + output tokens | Seconds for ten answers | Mean seconds per answer | Estimated JOD per 1,000 |
+|---|---:|---:|---:|---:|
+| Qwen2.5 3B, up to three | 1,427 + 182 | 42.8092 | 4.2809 | 0.00428 |
+| Qwen2.5 3B, one | 1,133 + 184 | 24.7009 | 2.4701 | 0.00247 |
+| Qwen3 4B Instruct, one | 1,133 + 178 | 44.3789 | 4.4379 | 0.00444 |
+
+Holding Qwen2.5 fixed, removing extra context saved 292 of 1,609 tokens (18.1%) and 18.1083 seconds (42.3%). The smaller prompt still supplied the expected source on this set. The energy estimate uses 30 W and 0.12 JOD per kWh. The local comparison below also favored one passage, but the time saving differed. Use paired measurements on the same host when estimating the effect.
+
 ## Local verification with constrained offers
 
 We ran Qwen2.5 3B twice on the same laptop with Minikube-hosted Ollama and the churn API. Each run warmed up separately, then used the same 14 cases. The totals cover ten generated replies. Each gate passed 14/14. The two additional low-risk checks run separately. [Case-level local measurements](evaluation/retention_measurements.json)

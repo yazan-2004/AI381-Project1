@@ -99,12 +99,16 @@ bash scripts/demo.sh risk
 bash scripts/demo.sh risk-ar
 bash scripts/demo.sh risk-low
 bash scripts/demo.sh risk-low-ar
+bash scripts/demo.sh risk-mid
+bash scripts/demo.sh risk-mid-ar
 bash scripts/demo.sh privacy
 bash scripts/demo.sh injection
 bash scripts/demo.sh eval
 ```
 
 The individual requests call the deployed assistant on port 18001. The evaluation runs the local checkout against forwarded Ollama and churn endpoints. Expect 25 JOD for Fiber 100, 39 JOD for Fiber 500, and 80.21% risk for the reference customer. Verify both additional low-risk checks print 8.98% and no discount. Keep customer records synthetic.
+
+For the middle case, the original customer has 30 months of service and total charges of 895.50. The classifier predicts Yes at 56.15%. This falls inside the range where the policy gives no offer instructions. Look for `offer: unspecified` in the response and a referral to support in both languages. The API label alone cannot determine discount eligibility.
 
 ### Diagnose a dependency outage
 
