@@ -1,4 +1,32 @@
-# Cost estimate
+# Part 2 · Cost per assistant answer
+
+The measured units are tokens and elapsed seconds. Ollama runs locally, so the metered API fee per answer is zero. We estimate the electricity component separately. [Raw measurements](evaluation/measurements.json) · [GitHub Actions comparison](https://github.com/yazan-2004/AI381-Project1/actions/runs/51952401755/job/160627001258)
+
+## What changed
+
+The baseline includes up to three matching passages. The release includes only the highest scoring passage. Each run evaluated the same ten generated answers and four blocked requests after a warm-up on one CPU runner. Time includes retrieval, the optional HTTP tool call and generation. Refusals are excluded from per-answer costs.
+
+| Configuration | Input tokens | Output tokens | Total seconds | Tokens per answer | Seconds per answer | Cases passed |
+|---|---:|---:|---:|---:|---:|---:|
+| Qwen2.5 3B, up to three passages | 1,361 | 194 | 31.0930 | 155.5 | 3.1093 | 14/14 |
+| Qwen2.5 3B, one passage | 1,067 | 195 | 19.3428 | 126.2 | 1.9343 | 14/14 |
+| Qwen3 4B Instruct, one passage | 1,067 | 218 | 33.4655 | 128.5 | 3.3466 | 14/14 |
+
+For Qwen2.5 the shorter context saved 294 input tokens and used one extra output token. Total usage fell from 1,555 to 1,262 tokens, a reduction of **18.8%**. Time fell by **37.8%** in this trial. Caching and host load can affect the time measurement. A single passage may omit useful details for compound questions.
+
+## Translate the measurements into a budget
+
+For an illustrative laptop budget, assume 30 W incremental draw and 0.12 JOD per kWh as in Part 1. Compute JOD per 1,000 generated answers as mean seconds × 1,000 × 0.030 kW ÷ 3,600 × 0.12. Power and tariff are assumptions. No electricity meter was attached to the runner.
+
+| Scenario | kWh per 1,000 answers | JOD per 1,000 answers |
+|---|---:|---:|
+| Before | 0.02591 | 0.00311 |
+| After | 0.01612 | 0.00193 |
+| Alternative Qwen3 | 0.02789 | 0.00335 |
+
+The estimate covers active inference only. Idle time, model downloads, storage, machine purchase, CI and cluster overhead are outside this calculation. Run `python -m evaluation.compare` with both models available to refresh the figures. [Model selection and method](MODEL_SELECTION.md)
+
+# Part 1 · Service estimates
 
 ## Local project deployment
 

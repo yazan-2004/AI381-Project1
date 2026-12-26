@@ -1,4 +1,26 @@
-# Telco Customer Churn Prediction API
+# Telecom assistant and churn prediction API
+
+## Part 2 · Try the assistant
+
+The bilingual assistant answers English and Arabic questions about fictional Wadi Telecom plans. A request with a structured customer record uses the original churn service. The LLM explains the policy using the returned probability. The example plan and retention facts are adapted from the AI381 Lab 6 starter.
+
+Install Python 3.12 dependencies with `python -m pip install -r requirements-ci.txt`. Start Docker and run these commands from the repo root. The first model download is about 2 GB.
+
+```bash
+docker compose --profile assistant up -d --build
+docker compose exec ollama ollama pull qwen2.5:3b
+python scripts/smoke.py
+python scripts/ask.py arabic
+python scripts/ask.py risk
+python scripts/ask.py privacy
+python -m evaluation.run
+```
+
+The API reference is at [localhost:8001/docs](http://127.0.0.1:8001/docs). Each turn includes a trace ID. Read it through `GET /traces/{trace_id}`. Stop the local profile with `docker compose --profile assistant down`. The named volume keeps the model for the next run.
+
+For the GitOps deployment and the group demonstration, see [the project guide](PROJECT_GUIDE.md), [architecture](ARCHITECTURE.md), [model comparison](MODEL_SELECTION.md) and [unit costs](COST.md).
+
+## Part 1 · Prediction API
 
 AI381 Part 1 turns a trained churn model into a service a team can test, package, release, and operate. A JSON request to FastAPI returns `Yes` or `No` and a probability from 0 to 1. It is a demonstration based on the IBM Telco Customer Churn dataset.
 

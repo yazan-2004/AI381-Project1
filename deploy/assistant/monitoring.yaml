@@ -55,9 +55,13 @@ spec:
       labels: {app: assistant-grafana}
     spec:
       automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 472
       volumes:
         - name: config
           configMap: {name: assistant-grafana}
+        - name: grafana-data
+          emptyDir: {medium: Memory, sizeLimit: 64Mi}
       containers:
         - name: grafana
           image: grafana/grafana:12.1.1
@@ -69,6 +73,7 @@ spec:
             - {name: GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION, value: "true"}
             - {name: GF_ANALYTICS_REPORTING_ENABLED, value: "false"}
           volumeMounts:
+            - {name: grafana-data, mountPath: /var/lib/grafana}
             - {name: config, mountPath: /etc/grafana/provisioning/datasources/prometheus.yaml, subPath: datasource.yaml}
             - {name: config, mountPath: /etc/grafana/provisioning/dashboards/telecom.yaml, subPath: provider.yaml}
             - {name: config, mountPath: /var/lib/telecom/dashboard.json, subPath: dashboard.json}
