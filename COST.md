@@ -2,7 +2,26 @@
 
 The measured units are tokens and elapsed seconds. Ollama runs locally, so the metered API fee per answer is zero. We estimate the electricity component separately. [Raw measurements](evaluation/measurements.json) · [GitHub Actions comparison](https://github.com/yazan-2004/AI381-Project1/actions/runs/51952401755/job/160627001258)
 
-## What changed
+## Local verification with constrained offers
+
+We ran Qwen2.5 3B twice on the same laptop with Minikube-hosted Ollama and the churn API. Each run warmed up separately, then used the same 14 cases. The totals cover ten generated replies. Each gate passed 14/14. The two additional low-risk checks run separately. [Case-level local measurements](evaluation/retention_measurements.json)
+
+| Passages | Tokens per answer | Total elapsed seconds | Mean seconds | Estimated JOD per 1,000 generated replies |
+|---|---:|---:|---:|---:|
+| Up to three | 160.7 | 40.9115 | 4.0912 | 0.00409 |
+| One | 131.3 | 32.6945 | 3.2695 | 0.00327 |
+
+One passage reduced usage from 1,607 to 1,313 tokens (18.3%) and elapsed time by 20.1% in this pair of trials. We applied the 30 W and 0.12 JOD/kWh assumptions below. Host load and run order can affect time. Compare within this pair only. With the runbook tunnels open, reproduce from Bash with the CI dependencies installed.
+
+```bash
+export CHURN_API_URL=http://127.0.0.1:18080 OLLAMA_URL=http://127.0.0.1:11435
+python -m evaluation.run --limit 3
+python -m evaluation.run --limit 1
+```
+
+## Original hosted comparison
+
+The controlled comparison below is a historical measurement at [5e6a1e7](https://github.com/yazan-2004/AI381-Project1/commit/5e6a1e7). The later retention wording constraint changes two prompts. The additional low-risk CI checks are outside this benchmark. Run a fresh comparison before using these timings to budget a new release.
 
 The baseline includes up to three matching passages. The release includes only the highest scoring passage. Each run evaluated the same ten generated answers and four blocked requests after a warm-up on one CPU runner. Time includes retrieval, the optional HTTP tool call and generation. Refusals are excluded from per-answer costs.
 

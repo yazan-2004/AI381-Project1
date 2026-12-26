@@ -10,22 +10,25 @@ flowchart TD
     Agent --> Docs["Retrieve relevant telecom facts"]
     Docs -->|customer included| Tool["Part 1 POST /predict"]
     Tool --> ML["Trained churn pipeline"]
-    ML -->|probability| Context["Question and policy context"]
+    ML -->|probability| Policy["Eligibility rules and approved replies"]
+    Policy --> Context["Question and policy context"]
     Docs -->|general question| Context
     Context --> LLM["Ollama in Minikube"]
-    LLM --> Answer["Answer, evidence IDs and trace ID"]
+    LLM --> Output["Check offer wording and screen for personal data"]
+    Output --> Answer["Answer, evidence IDs and trace ID"]
     Agent --> Trace["Trace spans for retrieval, tool and LLM"]
     Agent --> Metrics["Prometheus scrape every 5 seconds"]
     Metrics --> Dash["Grafana dashboard"]
     Metrics --> Alert["99% availability alert"]
     PR["Pull request"] --> CI["Tests, scans and real bilingual evaluation"]
     CI -->|passing main run| Publish["GHCR image"]
+    Bench["Compare two models and passage limits"] --> Report["Measured tokens, time and estimated unit cost"]
     Git["Git deployment manifests"] --> Argo["Argo CD"]
     Argo --> Cluster["Minikube workloads"]
     Publish --> Cluster
 ```
 
-The customer record goes to the Part 1 API. Only the probability is added to the LLM context. The caller gets the tool result as structured data. Timing spans record operation names and counts without storing the submitted question or customer fields. The agent keeps the latest 100 traces in memory and emits JSON to its logs.
+The customer record goes to the Part 1 API. The language model receives the probability and permitted wording alongside the question and policy. Above 60% the offer is 20% off for three months. Below 30% there is no discount. The policy is silent from 30% through 60% inclusive, so the response refers the customer to support. Unapproved wording falls back to a safe phrase and sets `policy_fallback` on the LLM span. CI rejects a fallback on evaluated customer turns. The caller gets the structured prediction and offer code. Timing spans omit the submitted question and customer fields. The agent keeps the latest 100 traces in memory and emits JSON to its logs.
 
 The two Argo CD Applications share the `churn` namespace. The API and assistant use the same image with separate entry points. An image push alone does not change the Kubernetes pod template. Pin a published SHA in both image overlays for a repeatable release.
 

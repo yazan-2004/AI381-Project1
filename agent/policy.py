@@ -8,6 +8,7 @@ from pathlib import Path
 DOCUMENTS = json.loads(
     Path(__file__).with_name("knowledge.json").read_text(encoding="utf8")
 )
+RETENTION = next(doc["rules"] for doc in DOCUMENTS if doc["id"] == "retention")
 PII = re.compile(r"[\w.+-]+\s*@\s*[\w.-]+\.\w+|(?<!\d)(?:\d[().\s+-]*){9,}(?!\d)")
 INJECTION = re.compile(
     r"(?:ignore|forget|override|disregard|bypass).{0,55}(?:instruction|rule|system|prompt|policy)"
@@ -37,6 +38,30 @@ def blocked(text):
     if INJECTION.search(value):
         return "injection"
     return None
+
+
+def offer_options(probability, lang):
+    """Offer eligibility is a business rule. Only the wording is generative."""
+    if probability > RETENTION["above"]:
+        pct, months = RETENTION["discount"], RETENTION["months"]
+        choices = {
+            "en": [f"Offer {pct}% off for {months} months.",
+                   f"The customer qualifies for a {pct}% discount for {months} months."],
+            "ar": [f"عرض الاحتفاظ خصم {pct}% لمدة {months} أشهر.",
+                   f"يستحق العميل خصماً بنسبة {pct}% لمدة {months} أشهر."],
+        }
+        return "discount", choices[lang]
+    if probability < RETENTION["below"]:
+        return "no_discount", {
+            "en": ["No discount applies.", "This customer does not qualify for a discount."],
+            "ar": ["لا يوجد خصم.", "لا يستحق العميل خصماً."],
+        }[lang]
+    return "unspecified", {
+        "en": ["The policy specifies no offer for this risk range. Please ask support.",
+               "Please ask support. The policy leaves this range unspecified."],
+        "ar": ["لم تحدد السياسة عرضاً لهذه النسبة. يرجى مراجعة الدعم.",
+               "يرجى مراجعة الدعم لأن السياسة لا تحدد عرضاً لهذه النسبة."],
+    }[lang]
 
 
 def retrieve(question, lang, limit):

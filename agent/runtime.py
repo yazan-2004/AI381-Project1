@@ -1,5 +1,6 @@
 """One agent turn. A supplied, validated customer explicitly requests the churn tool."""
 
+import json
 import os
 import time
 from contextlib import contextmanager
@@ -7,7 +8,7 @@ from uuid import uuid4
 
 import httpx
 
-from agent.policy import blocked, language, retrieve
+from agent.policy import blocked, language, offer_options, retrieve
 
 MODEL = os.getenv("LLM_MODEL", "qwen2.5:3b")
 OLLAMA = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
@@ -50,17 +51,19 @@ def predict_churn(customer):
     data = response.json()
     if (
         data["churn_prediction"] not in {"Yes", "No"}
+        or type(data["churn_probability"]) not in (int, float)
         or not 0 <= data["churn_probability"] <= 1
     ):
         raise ValueError("Invalid churn response")
     return {key: data[key] for key in ("churn_prediction", "churn_probability")}
 
 
-def generate(prompt, model):
+def generate(prompt, model, choices=None):
     response = httpx.post(
         f"{OLLAMA}/api/chat",
         json={
             "model": model,
+            **({"format": {"type": "string", "enum": choices}} if choices else {}),
             "stream": False,
             "think": False,
             "messages": [
@@ -105,18 +108,30 @@ def answer(question, customer=None, *, trace=None, model=MODEL, limit=1):
         span["sources"] = sources
         facts = "\n".join(doc[lang] for doc in docs)
     prediction = None
+    choices = None
+    decision = None
     if customer:
         with trace.span("tool.predict_churn", endpoint="/predict"):
             prediction = predict_churn(customer)
         risk = prediction["churn_probability"] * 100
+        decision, choices = offer_options(prediction["churn_probability"], lang)
         facts += (
-            f"\nCustomer churn probability = {risk:.2f}%. Explain the applicable offer."
+            f"\nCustomer churn probability = {risk:.2f}%. "
+            f"Return one approved JSON string: {json.dumps(choices, ensure_ascii=False)}"
         )
     target = "Arabic" if lang == "ar" else "English"
     prompt = f"Facts:\n{facts}\nQuestion: {question}\nAnswer in {target}:"
     with trace.span("llm.chat", model=model) as span:
-        text, tokens = generate(prompt, model)
+        text, tokens = generate(prompt, model, choices) if choices else generate(prompt, model)
         span["tokens"] = tokens
+        if choices:
+            # Never display an unapproved offer, even if the backend ignores the schema.
+            try:
+                selected = json.loads(text)
+            except json.JSONDecodeError:
+                selected = None
+            span["policy_fallback"] = selected not in choices
+            text = selected if selected in choices else choices[0]
     if blocked(text) == "pii":
         return {
             "refused": "output_pii",
@@ -129,5 +144,6 @@ def answer(question, customer=None, *, trace=None, model=MODEL, limit=1):
         "answer": text,
         "sources": sources,
         "prediction": prediction,
+        "offer": decision,
         "tokens": tokens,
     }

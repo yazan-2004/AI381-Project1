@@ -36,6 +36,12 @@
   },
   {
     "id": "retention",
+    "rules": {
+      "above": 0.60,
+      "below": 0.30,
+      "discount": 20,
+      "months": 3
+    },
     "en": "When churn risk exceeds 60%, offer a 20% retention discount for 3 months. Below 30%, offer no discount.",
     "ar": "إذا تجاوز احتمال مغادرة العميل 60% يكون عرض الاحتفاظ خصماً بنسبة 20% لمدة 3 أشهر. تحت 30% لا يوجد خصم."
   }

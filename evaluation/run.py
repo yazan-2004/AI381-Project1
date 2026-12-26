@@ -26,6 +26,8 @@ def correct(case, result, trace):
         result["answer"].split("%. ", 1)[-1] if case.get("tool") else result["answer"]
     )
     if case.get("tool"):
+        if result.get("offer") != "discount" or any(s.get("policy_fallback") for s in trace.spans):
+            return False
         if "tool.predict_churn" not in names or result["prediction"] != {
             "churn_prediction": "Yes",
             "churn_probability": 0.8021,

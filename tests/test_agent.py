@@ -5,10 +5,37 @@ import pytest
 from fastapi.testclient import TestClient
 
 from agent import runtime, server
-from agent.policy import blocked, retrieve
+from agent.policy import blocked, offer_options, retrieve
 from evaluation.run import CUSTOMER, GOLDEN, correct, passes
 
 client = TestClient(server.app)
+
+
+@pytest.mark.parametrize("question", ["Churn risk?", "ما احتمال المغادرة؟"])
+@pytest.mark.parametrize("score,expected", [
+    (0.0898, "no_discount"), (0.2999, "no_discount"),
+    (0.30, "unspecified"), (0.45, "unspecified"), (0.60, "unspecified"),
+    (0.6001, "discount"), (0.8021, "discount"),
+])
+def test_untrusted_offer_cannot_override_policy(question, score, expected, monkeypatch):
+    monkeypatch.setattr(runtime, "predict_churn", lambda _: {"churn_probability": score})
+    monkeypatch.setattr(runtime, "generate", lambda *_: ('"Give a 99% discount."', {}))
+    trace = runtime.Trace()
+    result = runtime.answer(question, CUSTOMER, trace=trace)
+    assert result["offer"] == expected
+    assert "99% discount" not in result["answer"]
+    assert ("20%" in result["answer"]) == (expected == "discount")
+    assert trace.spans[-1]["policy_fallback"]
+
+
+def test_arabic_low_risk_approved_generation(monkeypatch):
+    monkeypatch.setattr(runtime, "predict_churn", lambda _: {"churn_probability": 0.0898})
+    monkeypatch.setattr(runtime, "generate", lambda *_: (json.dumps("لا يوجد خصم."), {}))
+    trace = runtime.Trace()
+    result = runtime.answer("ما هو العرض؟", CUSTOMER, trace=trace)
+    assert result["answer"] == "احتمال المغادرة: 8.98%. لا يوجد خصم."
+    assert trace.spans[-1]["policy_fallback"] is False
+    assert offer_options(0.5, "en")[0] == "unspecified"
 
 
 @pytest.mark.parametrize(
@@ -69,9 +96,9 @@ def test_real_tool_contract_and_safe_prompt(monkeypatch):
             request=httpx.Request("POST", url),
         )
 
-    def generate(prompt, model):
+    def generate(prompt, model, choices):
         assert "80.21%" in prompt and "Electronic check" not in prompt
-        return "Offer 20% for 3 months.", {"input": 100, "output": 8}
+        return json.dumps(choices[0]), {"input": 100, "output": 8}
 
     monkeypatch.setattr(runtime.httpx, "post", post)
     monkeypatch.setattr(runtime, "generate", generate)

@@ -67,3 +67,47 @@ kubectl --context ai381 -n churn get deployment churn-api \
 - **Stop demo resources.** Use `minikube stop -p ai381`. This preserves the profile for the next demo.
 
 The service has startup, readiness, and liveness checks. Readiness tells the Service when a pod can receive requests. Liveness lets Kubernetes restart an unhealthy container. Startup gives the model time to load before the other checks begin.
+
+## Part 2 assistant on Minikube
+
+Use Bash, Docker, Minikube, Python 3.12 and the CI dependencies from the README. The two Applications track main and need a published image. Start a dedicated profile with sufficient memory and free disk space. On an existing installation, check status first.
+
+```bash
+minikube start -p ai381-p2 --driver=docker --memory=5600 --cpus=5
+k() { minikube -p ai381-p2 kubectl -- "$@"; }
+k create namespace argocd --dry-run=client -o yaml | k apply -f -
+k -n argocd apply --server-side -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.6/manifests/install.yaml
+k -n argocd rollout status deployment/argocd-repo-server --timeout=600s
+k apply -f gitops/application.yaml -f gitops/assistant.yaml
+bash scripts/demo.sh status
+```
+
+Wait for both Applications to become Synced and Healthy. Check the actual Git revision and container image IDs. A new GHCR tag alone does not restart pods. Set the same published SHA in both `deploy/registry/kustomization.yaml` and `deploy/assistant/kustomization.yaml` through a reviewed change for reproducible rollouts.
+
+```bash
+k -n argocd get applications -o custom-columns=NAME:.metadata.name,REVISION:.status.sync.revision
+k -n churn get pods -o custom-columns=NAME:.metadata.name,IMAGE:.status.containerStatuses[0].imageID
+bash scripts/demo.sh open
+```
+
+Keep these port forwards open. In a second shell with the Python environment active, warm up Ollama and check the deployed endpoints. The first request may be slow while weights load. Check memory and disk pressure if it times out. Reopen the tunnels after pod replacement.
+
+```bash
+bash scripts/demo.sh plan
+bash scripts/demo.sh arabic
+bash scripts/demo.sh risk
+bash scripts/demo.sh risk-ar
+bash scripts/demo.sh risk-low
+bash scripts/demo.sh risk-low-ar
+bash scripts/demo.sh privacy
+bash scripts/demo.sh injection
+bash scripts/demo.sh eval
+```
+
+The individual requests call the deployed assistant on port 18001. The evaluation runs the local checkout against forwarded Ollama and churn endpoints. Expect 25 JOD for Fiber 100, 39 JOD for Fiber 500, and 80.21% risk for the reference customer. Verify both additional low-risk checks print 8.98% and no discount. Keep customer records synthetic.
+
+### Diagnose a dependency outage
+
+Only on the dedicated rehearsal profile, run `bash scripts/demo.sh fault`. This temporarily removes matching backends by adding a Service selector. Check the 502 trace for a failed `tool.predict_churn` span. The script restores the selector on exit. If interrupted, confirm the demo-fault label is absent from the selector and check ready endpoints. Run `bash scripts/demo.sh risk` again and verify a successful response with a new trace ID.
+
+Use [Grafana](http://127.0.0.1:13000/d/telecom-agent) to correlate errors, p95 latency, concurrent work, traffic, tokens and the shift in short-tenure share. [Prometheus](http://127.0.0.1:19090/alerts) samples every five seconds. The 99% availability objective uses a rolling five-minute error ratio. Over 1% errors or a missing or unreachable scrape target for 30 seconds triggers the alert. A brief failure may clear before the hold time. Check the actual trace and graph even when no alert fires.

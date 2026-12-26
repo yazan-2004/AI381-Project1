@@ -4,6 +4,8 @@
 
 ## Head-to-head test
 
+The recorded comparison predates the constrained retention replies. It measured free-text responses to the original 14 cases. The two additional low-risk CI checks run separately. The launch configuration still uses one passage and the same CPU model. Repeat the comparison for current timings.
+
 We used the same Ubuntu CPU runner, Ollama 0.40.21, temperature zero, a 2,048-token context and an 80-token output cap. Each configuration had a separate warm-up. The ten generated answers include five Arabic turns. Four additional requests exercise the refusal path without generating tokens. The data comes from the [comparison job](https://github.com/yazan-2004/AI381-Project1/actions/runs/51952401755/job/160627001258) and [case-level results](evaluation/measurements.json).
 
 | Criterion | qwen2.5:3b | qwen3:4b-instruct |
