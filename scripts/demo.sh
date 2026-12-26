@@ -30,7 +30,7 @@ case "${1:-status}" in
     echo "Agent http://127.0.0.1:$port/docs"
     wait -n
     ;;
-  plan|arabic|risk|risk-ar|risk-low|risk-low-ar|privacy|injection)
+  plan|arabic|risk|risk-ar|risk-low|risk-low-ar|risk-mid|risk-mid-ar|privacy|injection)
     ask "$1"
     ;;
   fault)
@@ -63,7 +63,7 @@ case "${1:-status}" in
     CHURN_API_URL=http://127.0.0.1:18080 OLLAMA_URL=http://127.0.0.1:11435 python3 -m evaluation.retention
     ;;
   *)
-    echo "Choose status, open, plan, arabic, risk, risk-ar, risk-low, risk-low-ar, privacy, injection, fault or eval." >&2
+    echo "Choose status, open, plan, arabic, risk, risk-ar, risk-low, risk-low-ar, risk-mid, risk-mid-ar, privacy, injection, fault or eval." >&2
     exit 2
     ;;
 esac
