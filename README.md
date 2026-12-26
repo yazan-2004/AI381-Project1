@@ -18,7 +18,7 @@ python -m evaluation.run
 
 The API reference is at [localhost:8001/docs](http://127.0.0.1:8001/docs). Each turn includes a trace ID. Read it through `GET /traces/{trace_id}`. Stop the local profile with `docker compose --profile assistant down`. The named volume keeps the model for the next run.
 
-For the GitOps deployment and the group demonstration, see [the project guide](PROJECT_GUIDE.md), [architecture](ARCHITECTURE.md), [model comparison](MODEL_SELECTION.md) and [unit costs](COST.md).
+See the [architecture](ARCHITECTURE.md), [model comparison](MODEL_SELECTION.md) and [unit costs](COST.md).
 
 ## Part 1 · Prediction API
 
